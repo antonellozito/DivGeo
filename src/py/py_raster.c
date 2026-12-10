@@ -19,7 +19,6 @@
 
 #include <math.h>
 #include <stdlib.h>
-#include <string.h>
 
 #include "py_dg.h"
 
@@ -326,29 +325,6 @@ long PyRasterDraw(unsigned int* img,int w,int h,const struct _PyRec* recs,
   }
   *pFunc=func; *pFg=fg; *pWidth=width;
   return n;
-}
-
-/* The lines drawing elements (mode elemMode, not highlighted, the mode set
-   by a record of the batch) of a view from index start up to the next
-   clear: their screen positions into out (4 values each, at most max
-   lines); returns their number. */
-long PyRasterElemLines(const struct _PyRec* recs,long n,long start,
-    int view,int hiddenFlag,int hlFlag,int elemMode,double* out,long max) {
-  const struct _PyRec* r;
-  long k,count=0;
-  int elem=0;
-
-  for (k=0;k<n;k++) {
-    r=recs+k;
-    if (r->view!=view || (r->flags&hiddenFlag)) continue;
-    if (r->op==PYR_MODE) elem=r->i==elemMode && !(r->flags&hlFlag);
-    else if (k>=start && r->op==PYR_CLEAR && k>start) break;
-    else if (k>=start && elem && (r->op==PYR_LINE || r->op==PYR_SLINE)) {
-      if (count<max) memcpy(out+4*count,r->s,4*sizeof(double));
-      count++;
-    }
-  }
-  return count;
 }
 
 /* The picture at device resolution: the mean of each ss x ss block and

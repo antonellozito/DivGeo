@@ -6,8 +6,6 @@
 #include "py_dg.h"
 
 #ifndef True
-#define True 1
-#define False 0
 #endif
 
 /* Pointers of the members of a group, at most n; returns the number of

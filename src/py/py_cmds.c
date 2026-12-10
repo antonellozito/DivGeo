@@ -7,8 +7,6 @@
 
 /* The values of Xlib, used by the copied code */
 #ifndef True
-#define True 1
-#define False 0
 #endif
 
 static PyBoxProc boxProc=NULL;
@@ -138,179 +136,82 @@ void PyCbUnmarkAll(View w) {
   UndoMark(w->app);
 }
 
+/* One object deleted unless it is locked (the error is shown then) */
+static int DelUnlocked(View w,void* p) {
+  if (IsLocked(p)) {
+    Cancel(w->app);
+    LabelObject(w,p,GetStr(w,STR_ERRLABEL),True);
+    SetViewMsg(w,WhyLocked(w,p));
+    return 0;
+  }
+  DelObject(w->app,p);
+  return 1;
+}
+
+static void DelSingle(View w,void* p,int msg) {
+  if (IsLocked(p))
+    SetViewMsg(w,WhyLocked(w,p));
+  else {
+    DelObject(w->app,p);
+    UndoMark(w->app);
+    ViewMsgEx(w,msg,NULL);
+  }
+}
+
 /* Delete of objects of one type; objType as the userData of the Motif
    menu entries */
 void PyCbCmDelObjects(View w,int objType) {
   void* p;
   Index ix;
+  Group g=NULL;
+  int msg=0;
 
   if (w->app==NULL) return;
   SetActiveView(w);
 
   switch(objType) {
-    case T_MARKING:
-      for (p=AppMark1st(w->app,&ix);p!=NULL;p=Next(&ix)) {
-        switch (GetObjType(p)) {
-          case T_ELEM:
-          case T_SOURCE:
-          case T_CHORD:
-            if (IsLocked(p)) {
-              Cancel(w->app);
-              LabelObject(w,p,GetStr(w,STR_ERRLABEL),True);
-              SetViewMsg(w,WhyLocked(w,p));
-              return;
-            }
-            DelObject(w->app,p);
-            break;
-          default:
-            Cancel(w->app);
-            LabelObject(w,p,GetStr(w,STR_ERRLABEL),True);
-            SetViewMsg(w,GetStr(w,ERR_DEL_MARKED_OBJECT_TYPE));
-            return;
-
-        }
-      }
-      UndoMark(w->app);
-      ViewMsgEx(w,MSG_MARKED_REMOVED,NULL);
-      break;
-    case T_NODE:
-      for (p=AppNode1st(w->app,&ix);p!=NULL;p=Next(&ix)) {
-        if (!IsEmptyGroup(((Node)p)->elems)) continue;
-        if (IsLocked(p)) {
-          Cancel(w->app);
-          LabelObject(w,p,GetStr(w,STR_ERRLABEL),True);
-          SetViewMsg(w,WhyLocked(w,p));
-          return;
-        }
-        DelObject(w->app,p);
-      }
-      UndoMark(w->app);
-      ViewMsgEx(w,MSG_EMPTYNODESREMOVED,NULL);
-      break;
-    case T_ELEM:
-      for (p=AppElem1st(w->app,&ix);p!=NULL;p=Next(&ix)) {
-        if (IsLocked(p)) {
-          Cancel(w->app);
-          LabelObject(w,p,GetStr(w,STR_ERRLABEL),True);
-          SetViewMsg(w,WhyLocked(w,p));
-          return;
-        }
-        DelObject(w->app,p);
-      }
-      UndoMark(w->app);
-      ViewMsgEx(w,MSG_ELEMSREMOVED,NULL);
-      break;
-    case T_SOURCE:
-      for (p=AppSource1st(w->app,&ix);p!=NULL;p=Next(&ix)) {
-        if (IsLocked(p)) {
-          Cancel(w->app);
-          LabelObject(w,p,GetStr(w,STR_ERRLABEL),True);
-          SetViewMsg(w,WhyLocked(w,p));
-          return;
-        }
-        DelObject(w->app,p);
-      }
-      UndoMark(w->app);
-      ViewMsgEx(w,MSG_SOURCESREMOVED,NULL);
-      break;
-    case T_CHORD:
-      for (p=AppChord1st(w->app,&ix);p!=NULL;p=Next(&ix)) {
-        if (IsLocked(p)) {
-          Cancel(w->app);
-          LabelObject(w,p,GetStr(w,STR_ERRLABEL),True);
-          SetViewMsg(w,WhyLocked(w,p));
-          return;
-        }
-        DelObject(w->app,p);
-      }
-      UndoMark(w->app);
-      ViewMsgEx(w,MSG_CHORDSREMOVED,NULL);
-      break;
+    case T_MARKING: g=w->app->mark;msg=MSG_MARKED_REMOVED;break;
+    case T_NODE: g=w->app->nodes;msg=MSG_EMPTYNODESREMOVED;break;
+    case T_ELEM: g=w->app->elems;msg=MSG_ELEMSREMOVED;break;
+    case T_SOURCE: g=w->app->sources;msg=MSG_SOURCESREMOVED;break;
+    case T_CHORD: g=w->app->chords;msg=MSG_CHORDSREMOVED;break;
     case T_SURFACEEX:
-      for (p=AppSurfaceEx1st(w->app,&ix);p!=NULL;p=Next(&ix)) {
-        if (IsLocked(p)) {
-          Cancel(w->app);
-          LabelObject(w,p,GetStr(w,STR_ERRLABEL),True);
-          SetViewMsg(w,WhyLocked(w,p));
-          return;
-        }
-        DelObject(w->app,p);
-      }
-      UndoMark(w->app);
-      ViewMsgEx(w,MSG_SURFACESREMOVED,NULL);
-      break;
-    case T_DEL_VSURFACE:
-      for (p=AppSurfaceEx1st(w->app,&ix);p!=NULL;p=Next(&ix)) {
-        if (!SurfaceExVirtual((SurfaceEx)p)) continue;
-        if (IsLocked(p)) {
-          Cancel(w->app);
-          LabelObject(w,p,GetStr(w,STR_ERRLABEL),True);
-          SetViewMsg(w,WhyLocked(w,p));
-          return;
-        }
-        DelObject(w->app,p);
-      }
-      UndoMark(w->app);
-      ViewMsgEx(w,MSG_SURFACESREMOVED,NULL);
-      break;
-    case T_GRIDPOINTEX:
-      for (p=AppGridPointEx1st(w->app,&ix);p!=NULL;p=Next(&ix)) {
-        if (IsLocked(p)) {
-          Cancel(w->app);
-          LabelObject(w,p,GetStr(w,STR_ERRLABEL),True);
-          SetViewMsg(w,WhyLocked(w,p));
-          return;
-        }
-        DelObject(w->app,p);
-      }
-      UndoMark(w->app);
-      ViewMsgEx(w,MSG_GPOINTSREMOVED,NULL);
-      break;
+    case T_DEL_VSURFACE: g=w->app->surfacesEx;msg=MSG_SURFACESREMOVED;break;
+    case T_GRIDPOINTEX: g=w->app->gridPointsEx;msg=MSG_GPOINTSREMOVED;break;
     case T_SEPARATOR:
       RemoveAllSeparators(w->app);
       UndoMark(w->app);
       ViewMsgEx(w,MSG_SEPARATORSREMOVED,NULL);
-      break;
-    case T_EQUIL:
-      if (IsLocked(w->app->equil))
-        SetViewMsg(w,WhyLocked(w,w->app->equil));
-      else {
-        DelObject(w->app,w->app->equil);
-        UndoMark(w->app);
-        ViewMsgEx(w,MSG_EQUILREMOVED,NULL);
-      }
-      break;
-    case T_TEMPLATE:
-      if (IsLocked(w->app->template))
-        SetViewMsg(w,WhyLocked(w,w->app->template));
-      else {
-        DelObject(w->app,w->app->template);
-        UndoMark(w->app);
-        ViewMsgEx(w,MSG_TEMPLATEREMOVED,NULL);
-      }
-      break;
-    case T_SONNET:
-      if (IsLocked(w->app->sonnetData))
-        SetViewMsg(w,WhyLocked(w,w->app->sonnetData));
-      else {
-        DelObject(w->app,w->app->sonnetData);
-        UndoMark(w->app);
-        ViewMsgEx(w,MSG_SONNETREMOVED,NULL);
-      }
-      break;
+      return;
+    case T_EQUIL: DelSingle(w,w->app->equil,MSG_EQUILREMOVED);return;
+    case T_TEMPLATE: DelSingle(w,w->app->template,MSG_TEMPLATEREMOVED);return;
+    case T_SONNET: DelSingle(w,w->app->sonnetData,MSG_SONNETREMOVED);return;
     case T_MESH:
-      if (w->app->mesh==NULL) break;
-      if (IsLocked(w->app->mesh))
-        SetViewMsg(w,WhyLocked(w,w->app->mesh));
-      else {
-        DelObject(w->app,w->app->mesh);
-        UndoMark(w->app);
-        ViewMsgEx(w,MSG_SONNETREMOVED,NULL);
-      }
-      break;
+      if (w->app->mesh!=NULL) DelSingle(w,w->app->mesh,MSG_SONNETREMOVED);
+      return;
     default:
       assert(0);
+      return;
   }
+
+  for (p=Group1st(g,&ix);p!=NULL;p=Next(&ix)) {
+    if (objType==T_NODE && !IsEmptyGroup(((Node)p)->elems)) continue;
+    if (objType==T_DEL_VSURFACE && !SurfaceExVirtual((SurfaceEx)p)) continue;
+    if (objType==T_MARKING) switch (GetObjType(p)) {
+      case T_ELEM:
+      case T_SOURCE:
+      case T_CHORD:
+        break;
+      default:
+        Cancel(w->app);
+        LabelObject(w,p,GetStr(w,STR_ERRLABEL),True);
+        SetViewMsg(w,GetStr(w,ERR_DEL_MARKED_OBJECT_TYPE));
+        return;
+    }
+    if (!DelUnlocked(w,p)) return;
+  }
+  UndoMark(w->app);
+  ViewMsgEx(w,msg,NULL);
 }
 
 void PyCbCmRemoveSeparators(View w) {
@@ -557,7 +458,9 @@ void PyCbCmAppendTemplate(View w) {
   UndoMark(w->app);
 }
 
-void PyCmConvertElemsToChords(View w) {
+/* The marked objects of one type converted (elements to chords or back) */
+static void ConvertMarked(View w,int type,int errNone,
+    int (*convert)(App app,Group g,void** ppErr)) {
   int i;
   void* pErr;
   Group g;
@@ -566,15 +469,15 @@ void PyCmConvertElemsToChords(View w) {
   SetActiveView(w);
 
   g=CopyGroup(w->app->mark,NULL);
-  RestrictGroupToType(g,T_ELEM);
+  RestrictGroupToType(g,type);
 
   if (IsEmptyGroup(g)) {
     FreeGroup(g);
-    ErrorBoxPy(w,GetStr(w,ERR_NO_MARKED_ELEMS));
+    ErrorBoxPy(w,GetStr(w,errNone));
     return;
   }
 
-  i=ConvertElemsToChords(w->app,g,&pErr);
+  i=convert(w->app,g,&pErr);
   FreeGroup(g);
 
   if (i) {
@@ -585,32 +488,12 @@ void PyCmConvertElemsToChords(View w) {
   } else UndoMark(w->app);
 }
 
+void PyCmConvertElemsToChords(View w) {
+  ConvertMarked(w,T_ELEM,ERR_NO_MARKED_ELEMS,ConvertElemsToChords);
+}
+
 void PyCmConvertChordsToElems(View w) {
-  int i;
-  void* pErr;
-  Group g;
-
-  if (w->app==NULL) return;
-  SetActiveView(w);
-
-  g=CopyGroup(w->app->mark,NULL);
-  RestrictGroupToType(g,T_CHORD);
-
-  if (IsEmptyGroup(g)) {
-    FreeGroup(g);
-    ErrorBoxPy(w,GetStr(w,ERR_NO_MARKED_CHORDS));
-    return;
-  }
-
-  i=ConvertChordsToElems(w->app,g,&pErr);
-  FreeGroup(g);
-
-  if (i) {
-    Cancel(w->app);
-    if (pErr!=NULL) LabelObject(w,pErr,GetStr(w,STR_ERRLABEL),True);
-    UndoMark(w->app);
-    ErrorBoxPy(w,i==ERR_LOCKED? WhyLocked(w,pErr) : GetStr(w,i));
-  } else UndoMark(w->app);
+  ConvertMarked(w,T_CHORD,ERR_NO_MARKED_CHORDS,ConvertChordsToElems);
 }
 
 void PyCbCmRenumber(View w) {
@@ -818,12 +701,6 @@ int PyDwIfExists(View w,int d) {
       assert(0);
   }
   return -1;
-}
-
-int PyDwIfNotExists(View w,int d) {
-  int r=PyDwIfExists(w,d);
-
-  return r<0 ? r : !r;
 }
 
 int PyDwShowFlags(View w,int d) {
