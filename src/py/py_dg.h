@@ -149,7 +149,6 @@ void PyCbDelVarSet(View w,VarSet vs);
 int PyVarsMenu(View w,PyVarsMenuProc proc);
 int PyDwUndoButton(View w,int d);
 int PyDwIfExists(View w,int d);
-int PyDwIfNotExists(View w,int d);
 int PyDwShowFlags(View w,int d);
 int PyDwRebuildCarreInfo(View w);
 void PyViewMsg(View w,char* msg);
@@ -227,9 +226,12 @@ long PyRasterDraw(unsigned int* img,int w,int h,const struct _PyRec* recs,
     const int* gcFunc,const unsigned int* gcFg,const int* gcWidth,
     int nModes,int* pFunc,unsigned int* pFg,int* pWidth,int scaled,int f,
     int dpr,int ss);
-long PyRasterElemLines(const struct _PyRec* recs,long n,long start,
-    int view,int hiddenFlag,int hlFlag,int elemMode,double* out,long max);
 void PyRasterAverage(const unsigned int* src,int w,int h,int ss,
     unsigned int* dst);
+
+#ifndef True
+#define True 1
+#define False 0
+#endif
 
 #endif

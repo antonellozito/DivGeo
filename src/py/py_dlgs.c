@@ -7,8 +7,6 @@
 #include "py_dg.h"
 
 #ifndef True
-#define True 1
-#define False 0
 #endif
 
 /* Move/Rotate (x_rotmov.c) *******************************************/

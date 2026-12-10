@@ -8,8 +8,6 @@
 #include <limits.h>
 
 #ifndef True
-#define True 1
-#define False 0
 #endif
 
 /* CbTopoDetectXPoints, CbTopoDetectXSegs */
