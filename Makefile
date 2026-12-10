@@ -77,6 +77,9 @@ DEST = $(OBJS:%.o=$(OBJDIR)/%.o)
 $(OBJDIR)/%.o : %.c
 	 $(CC) $(CFLAGS) $(INCLUDES) -c $< -o $@
 
+# the default goal (gmake divgeo), its prerequisites below
+default:
+
 $(DG): $(DEST) $(MAKES)
 	 $(CC) $(CFLAGS) $(INCLUDES) -o $@ $(DEST) $(LIBS)
 
@@ -111,14 +114,16 @@ ${PYDIR}:
 
 ifndef NO_MOTIF
 all: VERSION listobj depend $(DG) ${PYLIB}
+default: $(DG) ${PYLIB}
 else
 $(warning The Motif DivGeo (dg.exe) will not be compiled because Motif library is not installed.)
 all: VERSION listobj depend ${PYLIB}
+default: ${PYLIB}
 endif
 
 update: clean VERSION listobj depend all
 
-.PHONY: VERSION clean listobj update depend all neat tags force
+.PHONY: VERSION clean listobj update depend all default neat tags force
 
 clean:
 	/bin/rm -rf ${OBJDIR}/*.o $(DG) ${OBJDIR}/*.bak src/git_version_DG.h ${OBJDIR}/dependencies* ${OBJDIR}/LISTOBJ ${OBJDIR}/dg.dgc ${OBJDIR}/dg.dgh ${PYDIR}
