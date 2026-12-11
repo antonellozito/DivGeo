@@ -77,17 +77,56 @@ DEST = $(OBJS:%.o=$(OBJDIR)/%.o)
 $(OBJDIR)/%.o : %.c
 	 $(CC) $(CFLAGS) $(INCLUDES) -c $< -o $@
 
+# the default goal (gmake divgeo), its prerequisites below
+default:
+
 $(DG): $(DEST) $(MAKES)
 	 $(CC) $(CFLAGS) $(INCLUDES) -o $@ $(DEST) $(LIBS)
 
-all: VERSION listobj depend $(DG)
+# DivGeo with the Python interface, always built: the core, the resources
+# and src/py as a shared library for lib/python/divgeo, without Motif and
+# X11 (scripts/dg chooses between it and dg.exe at each start)
+PYDIR    = ${OBJDIR}/python
+ifeq ($(shell uname -s),Darwin)
+PYLIB    = ${PYDIR}/libdivgeo.dylib
+PYLIBOPT = -dynamiclib
+else
+PYLIB    = ${PYDIR}/libdivgeo.so
+PYLIBOPT = -shared
+endif
+PYSRC    = $(filter-out src/vacreate.c src/res2fbr.c \
+             $(filter-out src/x_~fbr.c,$(wildcard src/x_*.c)),$(wildcard src/*.c)) \
+           $(wildcard src/py/*.c)
+PYDEST   = $(addprefix ${PYDIR}/,$(notdir $(PYSRC:.c=.o)))
+PYINC    = -Isrc/py -Isrc
+VPATH   += src/py
+
+${PYLIB}: $(PYDEST) $(MAKES)
+	 $(CC) $(CFLAGS) $(PYLIBOPT) -o $@ $(PYDEST) -lpthread -lm
+
+${PYDIR}/%.o : %.c | ${PYDIR}
+	 $(CC) $(CFLAGS) -fPIC $(PYINC) -c $< -o $@
+
+${PYDIR}/py_raster.o: CFLAGS += -O2 -ffp-contract=off
+
+${PYDIR}:
+	mkdir -p $@
+
+ifndef NO_MOTIF
+all: VERSION listobj depend $(DG) ${PYLIB}
+default: $(DG) ${PYLIB}
+else
+$(warning The Motif DivGeo (dg.exe) will not be compiled because Motif library is not installed.)
+all: VERSION listobj depend ${PYLIB}
+default: ${PYLIB}
+endif
 
 update: clean VERSION listobj depend all
 
-.PHONY: VERSION clean listobj update depend all neat tags force
+.PHONY: VERSION clean listobj update depend all default neat tags force
 
 clean:
-	/bin/rm -rf ${OBJDIR}/*.o $(DG) ${OBJDIR}/*.bak src/git_version_DG.h ${OBJDIR}/dependencies* ${OBJDIR}/LISTOBJ ${OBJDIR}/dg.dgc ${OBJDIR}/dg.dgh
+	/bin/rm -rf ${OBJDIR}/*.o $(DG) ${OBJDIR}/*.bak src/git_version_DG.h ${OBJDIR}/dependencies* ${OBJDIR}/LISTOBJ ${OBJDIR}/dg.dgc ${OBJDIR}/dg.dgh ${PYDIR}
 
 neat:
 	/bin/rm -rf ${OBJDIR}/*.o ${OBJDIR}/*.bak
@@ -102,6 +141,10 @@ ifndef NO_MOTIF
 	sed -e 's,^${OBJDIR}/,\$${OBJDIR}/,' | \
 	sed 's,: ${SOLPSTOP},: $${SOLPSTOP},' > ${OBJDIR}/dependencies
 endif
+	@-mkdir -p ${PYDIR}
+	@$(CC) $(PYINC) -M $(PYSRC) | sed '/^[^ ]*.o: / s|^|${PYDIR}/|' | \
+	sed -e 's,^${PYDIR}/,\$${PYDIR}/,' | \
+	sed 's,: ${SOLPSTOP},: $${SOLPSTOP},' > ${PYDIR}/dependencies
 
 listobj:
 	@P=${OBJDIR}; mkdir -p $${P}; cd src ; rm -f $${P}/LISTOBJ; touch $${P}/LISTOBJ; \
@@ -122,9 +165,14 @@ ${OBJDIR}/dependencies:
 	${MAKE} listobj
 	${MAKE} depend
 
+${PYDIR}/dependencies:
+	-mkdir -p ${PYDIR}
+	printf '# Dummy dependencies file for DivGeo\n' > ${PYDIR}/dependencies
+	${MAKE} depend
+
 ${OBJDIR}/LISTOBJ: listobj
 
 $(shell [ -s ${OBJDIR}/dependencies ] || rm -f ${OBJDIR}/dependencies)
 include ${OBJDIR}/dependencies
-
-
+$(shell [ -s ${PYDIR}/dependencies ] || rm -f ${PYDIR}/dependencies)
+include ${PYDIR}/dependencies
