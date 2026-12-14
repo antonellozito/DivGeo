@@ -1,5 +1,5 @@
 /* Raster drawing of the view records for the Python interface
-   (lib/python/divgeo/view/raster.py and scaled.py): the pixels of lines,
+   (view/raster.py and scaled.py of src/py): the pixels of lines,
    rectangles and ellipses written into the picture (0xAARRGGBB) in the
    order of the records, with the rules of the Python rasterizer, which
    follows the X server the Motif view draws on:

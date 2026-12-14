@@ -1,5 +1,5 @@
 /* DivGeo with the Python interface: the View and XApp implementation in C
-   that the Python front end (lib/python/divgeo) loads with ctypes, plus
+   that the Python front end (the modules of src/py) loads with ctypes, plus
    helpers for calls that ctypes cannot make (variadic functions, macros).
 
    Every call of the View function table is kept as a record, in one list
