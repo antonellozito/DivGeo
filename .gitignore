@@ -43,3 +43,4 @@ equtrn/.doxygen
 equtrn/html
 equtrn/latex
 
+__pycache__/

@@ -84,8 +84,8 @@ $(DG): $(DEST) $(MAKES)
 	 $(CC) $(CFLAGS) $(INCLUDES) -o $@ $(DEST) $(LIBS)
 
 # DivGeo with the Python interface, always built: the core, the resources
-# and src/py as a shared library for lib/python/divgeo, without Motif and
-# X11 (scripts/dg chooses between it and dg.exe at each start)
+# and src/py as a shared library for the Python modules of src/py, without
+# Motif and X11 (scripts/dg chooses between it and dg.exe at each start)
 PYDIR    = ${OBJDIR}/python
 ifeq ($(shell uname -s),Darwin)
 PYLIB    = ${PYDIR}/libdivgeo.dylib
